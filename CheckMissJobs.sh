@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# CheckMissJobs v5.4 -- SUMS i obnova bez session, sipkove menu; Python 3.6+ a ROOT.
+# CheckMissJobs v5.5-isolated -- SUMS i obnova bez session, sipkove menu; Python 3.6+ a ROOT.
 # Pouziti: bash CheckMissJobs.sh [SESSION.session.xml] [--scan-only] [--help]
 # Bez session: bash CheckMissJobs.sh --recover SUMS_HASH [--request-memory 12000]
 # --scan-only vytvori reporty a navrh .condor, nikdy nemeni frontu.
-# --jobs 12,19,30-35 omezi pouze kandidaty k novemu odeslani (ne volbu HELD).
+# --jobs 12,19,30-35 omezi kandidaty k novemu odeslani. HELD se pouze vypisuji.
 # --resume-report ADRESAR obnovi vyber; znovu kontroluje jen vybrane joby.
 # --add-jobs 27583 prida rucni duvod opakovani; nemeni klasifikaci picoDst.
-# Recovery pouziva puvodni kod/ZIP a kopirovani picoDst. Nic v nich neprepisuje.
+# Resubmit pouziva kopie .csh/.condor a puvodni kod/ZIP.
+# Nove vystupy: PROJECT/Resubmissions/<unikatni beh>/{production,log}.
+# Vybrane session se take odesilaji pres kopie puvodnich Condor skriptu.
+# --output-dir/--log-dir stale urcuji pouze KONTROLOVANE vystupy.
 # ROOT soubory se jen ctou. Bez potvrzeni se nic neodesila.
 # Stare TXNetFile chyby samy o sobe NEJSOU dukazem nezpracovaneho vstupu.
 command -v python3 >/dev/null 2>&1 || {
@@ -481,32 +484,122 @@ def recovery_unchanged(info, n):
     return all(fingerprint(p) == info['guards'][p] for p in paths)
 
 
-def prepare_condor(info, ids, report, memory):
+def redirect_script(text, base, old_root_dir, old_log_dir, new_root_dir, new_log_dir):
+    """Redirect known output directories, including symlink aliases, in a COPY.
+    Never change SUBMITTINGDIRECTORY itself: it also locates inputs and code.
+    Unrecognised layouts are blocked, not submitted with original destinations.
+    """
+    pairs = [(Path(old_root_dir).resolve(), Path(new_root_dir), 'root'),
+             (Path(old_log_dir).resolve(), Path(new_log_dir), 'log')]
+    if pairs[0][0] == pairs[1][0]:
+        raise ValueError('ROOT a logy maji stejny adresar; nelze je jednoznacne presmerovat.')
+    counts = {'root': 0, 'log': 0}
+    # Replace literal directory prefixes. Resolve aliases such as /gpfs01 vs /gpfs/mnt/gpfs01.
+    path_rx = re.compile(r'(?<![A-Za-z0-9_$])/(?:[A-Za-z0-9_.+:-]+/)*[A-Za-z0-9_.+:-]+')
+    def replace_path(match):
+        value = match.group(0)
+        for old, new, kind in pairs:
+            parts = value.split('/')
+            for stop in range(len(parts), 1, -1):
+                prefix = '/'.join(parts[:stop])
+                if Path(prefix).resolve() == old:
+                    counts[kind] += 1
+                    return str(new) + value[len(prefix):]
+        return value
+    lines = []
+    for line in text.splitlines(True):
+        if line.lstrip().startswith('#'):
+            lines.append(line)
+            continue
+        # Known variable-based destinations from the production XML.
+        for old, new, kind in pairs:
+            try:
+                relative = old.relative_to(base.resolve()).as_posix()
+            except ValueError:
+                continue
+            for var in ('${SUBMITTINGDIRECTORY}', '$SUBMITTINGDIRECTORY'):
+                pattern = re.escape(var + '/' + relative) + r'(?=/|[\s"\';]|$)'
+                line, hits = re.subn(pattern, lambda m: str(new), line)
+                counts[kind] += hits
+        lines.append(path_rx.sub(replace_path, line))
+    if not all(counts.values()):
+        raise ValueError('V .csh nelze najit cil ROOT i logu; puvodni skript nebude odeslan.')
+    return ''.join(lines)
+
+
+def prepare_condor(info, ids, report, memory, jobs, roots, base):
     prepared = {}
     directory = report / 'condor'
     directory.mkdir(exist_ok=True)
+    # mkdtemp gives every invocation a distinct output namespace, even within one second.
+    parent = base / 'Resubmissions'
+    parent.mkdir(exist_ok=True)
+    attempt = Path(tempfile.mkdtemp(prefix=info['token'][:8] + '_' + report.name + '_', dir=str(parent)))
+    for sub in ('production', 'log', 'csh', 'scheduler'):
+        (attempt / sub).mkdir()
+    info['attempt_dir'] = attempt
+    info['prepared_scripts'] = {}
+    mapping = []
     for n in ids:
         if info['issues'].get(n):
             continue
+        original = info['scripts'][n]['path']
+        old_root = roots[n]
+        old_log = Path(jobs[n]['log_path']) if jobs[n]['log_path'] else None
+        if old_log is None:
+            info['issues'][n].append('MISSING_LOG_PATH_FOR_ISOLATION')
+            continue
+        new_root = attempt / 'production' / old_root.name
+        new_log = attempt / 'log' / old_log.name
+        # Limit supported paths to ordinary STAR filesystem names (no shell expansion).
+        paths = (attempt, original, old_root, old_log)
+        if any(not re.fullmatch(r'/[A-Za-z0-9_./:+-]+', str(p)) for p in paths):
+            info['issues'][n].append('UNSUPPORTED_PATH_FOR_ISOLATION')
+            continue
+        try:
+            cloned = redirect_script(original.read_text(), base, old_root.parent,
+                                     old_log.parent, new_root.parent, new_log.parent)
+        except ValueError as exc:
+            info['issues'][n].append('ISOLATION_FAILED: ' + str(exc))
+            continue
+        script = attempt / 'csh' / original.name
+        script.write_text(cloned)
+        script.chmod(0o700)
         fields = dict(info['blocks'][n][1])
+        # recovery_info already verified that the final argument is the original .csh.
+        if fields['arguments'].count(str(original)) != 1:
+            info['issues'][n].append('CANNOT_REDIRECT_CSH_ARGUMENT')
+            continue
+        fields['arguments'] = fields['arguments'].replace(str(original), str(script))
         if 'periodicremove' in fields:
             if 'periodic_remove' in fields:
                 raise ValueError('Duplicitni zapis PeriodicRemove pro job {}.'.format(n))
             fields['periodic_remove'] = fields.pop('periodicremove')
         if memory:
             fields['request_memory'] = str(max(memory, int(fields['request_memory'])))
-        for key in ('periodicremove','periodic_remove'):
+        for key in ('periodicremove', 'periodic_remove'):
             if key in fields:
-                fixed, changed = repaired_periodic_remove(fields[key])
-                if changed:
-                    fields[key] = fixed
-        # Keep previous scheduler stdout/stderr and put new diagnostics in report.
-        for key, suffix in [('output','out'),('error','err'),('log','events.log')]:
-            fields[key] = str(directory / ('job_{}.{}'.format(n,suffix)))
+                fields[key], _ = repaired_periodic_remove(fields[key])
+        for key, suffix in [('output', 'out'), ('error', 'err'), ('log', 'events.log')]:
+            fields[key] = str(attempt / 'scheduler' / ('job_{}.{}'.format(n, suffix)))
+        fields['+JobBatchName'] = '"CheckMiss_{}"'.format(attempt.name)
         target = directory / ('job_{}.condor'.format(n))
-        target.write_text(''.join('{} = {}\n'.format(k,v) for k,v in fields.items()) + 'Queue\n')
+        target.write_text(''.join('{} = {}\n'.format(k, v) for k, v in fields.items()) + 'Queue\n')
+        info['prepared_scripts'][n] = (script, fingerprint(script))
         prepared[n] = target
+        mapping.append((n, str(old_root), str(new_root), str(old_log), str(new_log), str(script)))
+    write_tsv(report / 'output_mapping.tsv',
+              ['jobIndex', 'old_root', 'new_root', 'old_log', 'new_log', 'new_csh'], mapping)
+    shutil.copy2(str(report / 'output_mapping.tsv'), str(attempt / 'output_mapping.tsv'))
+    (report / 'new_output_directory.txt').write_text(str(attempt) + '\n')
+    say('NOVE vystupy: ' + str(attempt))
+    say('Puvodni ROOT soubory, logy a .csh zustanou zachovane. Mapa: output_mapping.tsv.')
     return prepared
+
+
+def isolated_script_unchanged(info, n):
+    path, stamp = info['prepared_scripts'][n]
+    return fingerprint(path) == stamp
 
 
 def read_report_rows(path, required):
@@ -614,7 +707,7 @@ def submit_condor(ids, info, report, base, jobs, observed, roots, args):
             (report / 'resubmit_jobs.list').write_text(''.join(str(n)+'\n' for n in ids))
             if excluded:
                 say('Resume: {} jobu uz ma novy pokus o odeslani; vynechavam. Viz resume_excluded.tsv.'.format(len(excluded)))
-        prepared = prepare_condor(info, ids, report, args.request_memory)
+        prepared = prepare_condor(info, ids, report, args.request_memory, jobs, roots, base)
         blocked = [(n,','.join(info['issues'].get(n,[]))) for n in ids if n not in prepared]
         write_tsv(report / 'recovery_blocked.tsv', ['jobIndex','reason'], blocked)
         if blocked:
@@ -628,7 +721,7 @@ def submit_condor(ids, info, report, base, jobs, observed, roots, args):
         prefix = ['condor_submit'] + (['-name',args.schedd] if args.schedd else [])
         say('Overuji pripraveny submit pomoci condor_submit -dry-run (bez odeslani).')
         for position, (n, path) in enumerate(sorted(prepared.items()), 1):
-            if not recovery_unchanged(info,n):
+            if not recovery_unchanged(info,n) or not isolated_script_unchanged(info,n):
                 raise ValueError('Puvodni soubory jobu {} se od kontroly zmenily.'.format(n))
             result = run(prefix + ['-dry-run',str(path.with_suffix('.classad')), '-maxjobs','1',str(path)], cwd=str(base), timeout=60)
             path.with_suffix('.dryrun.log').write_text(result.stdout)
@@ -637,7 +730,7 @@ def submit_condor(ids, info, report, base, jobs, observed, roots, args):
             if position % 100 == 0 or position == len(prepared):
                 say('Condor dry-run: {}/{}.'.format(position, len(prepared)))
         prepared_stamps = {n:fingerprint(p) for n,p in prepared.items()}
-        say('Pripraveno {} jobu. Minimum pameti: {}. Puvodni vystupy vybranych jobu budou nahrazeny.'.format(len(prepared),args.request_memory or 'puvodni'))
+        say('Pripraveno {} jobu. Minimum pameti: {}. Nove vystupy budou v oddelenem adresari; puvodni zustanou zachovane.'.format(len(prepared),args.request_memory or 'puvodni'))
         if not args.yes and not confirm('Odeslat {} vybranych jobu pres Condor?'.format(len(prepared)),args.use_menu):
             say('Nic nebylo odeslano; pripraveny navrh zustava v reportu.')
             return 0
@@ -652,7 +745,7 @@ def submit_condor(ids, info, report, base, jobs, observed, roots, args):
                 attempts.append((n,'SKIPPED_IN_QUEUE','','',''))
                 continue
             lp = Path(jobs[n]['log_path']) if jobs[n]['log_path'] else None
-            if fingerprint(path) != prepared_stamps[n] or not recovery_unchanged(info,n) or observed[n]['root'] != fingerprint(roots[n]) or (lp and observed[n]['log'] != fingerprint(lp)):
+            if fingerprint(path) != prepared_stamps[n] or not recovery_unchanged(info,n) or not isolated_script_unchanged(info,n) or observed[n]['root'] != fingerprint(roots[n]) or (lp and observed[n]['log'] != fingerprint(lp)):
                 attempts.append((n,'SKIPPED_CHANGED','','',''))
                 failed = True; continue
             if lp and lp.is_file():
@@ -677,7 +770,8 @@ def submit_condor(ids, info, report, base, jobs, observed, roots, args):
                 say('Nejasny vysledek odeslani; zastavuji. Over frontu/historii a log pred opakovanim.')
                 failed = True; break
         write_tsv(report/'resubmit_status.tsv',['jobIndex','state','exit_code','condor_id','log'],attempts)
-        say('Hotovo. Novy vystup nahrazuje puvodni blok; nemerguj obe verze.')
+        say('Hotovo. Nove vystupy jsou v ' + str(info['attempt_dir']))
+        say('Pri mergovani vyber za kazdy opakovany job pouze jednu verzi, ne obe.')
         return 2 if failed else 0
 
 
@@ -1247,12 +1341,12 @@ def main():
     parser.add_argument('--recover', metavar='SUMS_HASH', help='bez session; puvodni .csh/.condor/.list v projektu')
     parser.add_argument('--resume-report', type=Path, metavar='ADRESAR', help='pokracovat z recovery reportu; znovu proverit pouze vybrane joby')
     parser.add_argument('--add-jobs', help='rucne pridat indexy k opakovani (napr. 27583); klasifikace picoDst se nemeni')
-    parser.add_argument('--request-memory', type=int, metavar='MiB', help='minimalni pamet novych Condor jobu a vybranych HELD; napr. 12000')
+    parser.add_argument('--request-memory', type=int, metavar='MiB', help='minimalni pamet novych Condor jobu; napr. 12000')
     parser.add_argument('--jobs', help='omezit opakovani na indexy, napr. 12,19,30-35; pouze zjisteni kandidati')
     parser.add_argument('--scan-only', action='store_true', help='jen kontrola a reporty, bez odesilani')
     parser.add_argument('--project-dir', type=Path, help='default: adresar session, pri --recover aktualni adresar')
-    parser.add_argument('--output-dir', type=Path, help='default: PROJECT/production')
-    parser.add_argument('--log-dir', type=Path, help='default: PROJECT/log')
+    parser.add_argument('--output-dir', type=Path, help='adresar KONTROLOVANYCH vystupu; default: PROJECT/production')
+    parser.add_argument('--log-dir', type=Path, help='adresar KONTROLOVANYCH logu; default: PROJECT/log')
     parser.add_argument('--output-pattern', help='napr. D0_Output_2014_lowMid_${JOBINDEX}.root (v jednoduchych uvozovkach)')
     parser.add_argument('--log-pattern', help='napr. Log_2014_lowMid_${JOBINDEX}.log')
     parser.add_argument('--checks', help='missing,root,pico nebo podmnozina; bez argumentu vyber v menu')
@@ -1263,8 +1357,8 @@ def main():
     parser.add_argument('--log-rules', type=Path, help='JSON regexy processed/skipped/partial s (?P<file>...)')
     parser.add_argument('--export-picodst', action='store_true', help='export pouze potvrzenych SKIPPED; neresubmituje tyto pico-only joby')
     parser.add_argument('--schedd', help='jmeno puvodniho Condor schedd, pokud nejsi na puvodnim uzlu')
-    parser.add_argument('--submit-command', default='star-submit-beta')
-    parser.add_argument('--release-held', help='po naprave priciny uvolnit uvedene SUMS indexy (napr. 3321,3379), nebo all pro tuto session')
+    parser.add_argument('--submit-command', default='star-submit-beta', help='legacy parametr; izolovany resubmit pouziva condor_submit')
+    parser.add_argument('--release-held', help='v izolovanem rezimu nepovoleno; existujici HELD pouzivaji puvodni cesty')
     parser.add_argument('--yes', action='store_true', help='odeslat jednoznacne kandidaty bez interaktivni otazky')
     args = parser.parse_args()
     if args.resume_report and (args.session or args.recover):
@@ -1278,6 +1372,8 @@ def main():
         parser.error('--recover vyzaduje 32znakovy SUMS hash.')
     if args.request_memory is not None and args.request_memory <= 0:
         parser.error('--request-memory musi byt kladne cislo v MiB.')
+    if args.release_held:
+        parser.error('Tato verze zachovava puvodni vystupy; --release-held by spustil puvodni zapisove cesty.')
     args.use_menu = not args.no_menu and not args.yes and menu_available()
     resume = load_resume(args) if args.resume_report else None
     checks = set(args.checks.split(',')) if args.checks is not None else {'missing','root','pico'}
@@ -1357,7 +1453,7 @@ def main():
         indices, xml_text, version = session_info(session)
         lists = index_files(base, token, indices)
         output_pattern = find_pattern(xml_text, 'root', args.output_pattern)
-        log_pattern = find_pattern(xml_text, 'log', args.log_pattern) if 'pico' in checks else None
+        log_pattern = find_pattern(xml_text, 'log', args.log_pattern)
     if not indices:
         raise ValueError('Nenalezeny skutecne jobIndex ani vstupni .list/.csh teto session.')
     manual_ids = resume['manual'] if resume else (select_indices(args.add_jobs, indices) if args.add_jobs else set())
@@ -1554,7 +1650,12 @@ def main():
         'exported_jobs': sorted(export_jobs), 'structural_check_only': True}, indent=2))
     if resume and any(n in queue for n in indices):
         say('Resume: joby pritomne ve fronte se znovu neodesilaji (vcetne HELD).')
-    held_failed = False if resume else manage_held(queue, queue_ok, token, base, report, jobs, args)
+    # Existing HELD jobs still contain original output destinations. Report only.
+    held_args = argparse.Namespace(**vars(args))
+    held_args.scan_only = True
+    held_failed = False if resume else manage_held(queue, queue_ok, token, base, report, jobs, held_args)
+    if any(ad['state'] == 'HELD' for ads in queue.values() for ad in ads):
+        say('HELD pouze vypsany: jejich uvolneni by pouzilo puvodni zapisove cesty.')
     if held_failed:
         say('Akce HELD nebyla dokoncena; dalsi odesilani neprovadim.')
         return 2
@@ -1563,84 +1664,31 @@ def main():
             say('Resubmit zablokovan: nepodarilo se spolehlive overit frontu.')
             return 2
         return submit_condor(submit_ids,recovery,report,base,jobs,observed,roots,args)
-    if args.scan_only or not submit_ids:
-        say('Kontrola dokoncena; zadny novy SUMS job nebyl odeslan.')
+    if not submit_ids:
+        say('Kontrola dokoncena; zadny novy job nebyl odeslan.')
         return 0
-    if not queue_ok:
+    if not args.scan_only and not queue_ok:
         say('Resubmit zablokovan: nepodarilo se spolehlive overit frontu.')
         return 2
-    if args.request_memory:
-        raise ValueError('--request-memory meni nove joby pouze v --recover rezimu. SUMS -r by pouzil pamet ulozenou v session.')
-    if args.schedd:
-        say('Pozor: --schedd meni jen dotaz na frontu. SUMS resubmit provadej na puvodnim submit uzlu.')
-    if not args.yes and not confirm('Odeslat {} celych jobu?'.format(len(submit_ids)), args.use_menu):
-        say('Nic nebylo odeslano.')
-        return 0
     if fingerprint(session) != session_stamp:
         raise ValueError('Session se behem kontroly zmenila. Spust kontrolu znovu.')
-    # Preserve the working workaround only when the actual versions agree.
-    env = os.environ.copy()
-    env.pop('no_version_check', None)
-    try:
-        v = run([args.submit_command, '-version'], cwd=str(base), timeout=45, env=env)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ValueError('Nelze overit verzi submitteru: ' + str(exc))
-    (report / 'submit_version.log').write_text(v.stdout)
-    found = set(re.findall(r'Meta Scheduler\s+(\d+\.\d+\.\d+)', v.stdout))
-    if v.returncode or not version or found != {version}:
-        raise ValueError('Verze submitteru a session nelze potvrdit jako shodne. Viz submit_version.log.')
-    env['no_version_check'] = '1'
+    # A SUMS -r would regenerate original destinations. Use validated copies of
+    # the original .csh/.condor instead, with the very same sandbox and inputs.
+    say('Izolovany resubmit session: pripravuji kopie puvodnich .csh/.condor.')
+    recovery = recovery_info(base, token, args, set(submit_ids))
+    if recovery['root_pattern'] != output_pattern or recovery['log_pattern'] != log_pattern:
+        raise ValueError('Session a puvodni .csh maji odlisne vzory vystupu/logu.')
+    if not args.schedd:
+        args.schedd = recovery['node']
+    if not args.schedd:
+        raise ValueError('Nelze urcit puvodni schedd; zadej --schedd.')
     shutil.copy2(str(session), str(report / session.name))
-    # Prevent concurrent instances of this script from resubmitting the same session.
-    # flock is released by the OS on exit/crash; the lock file itself may remain.
-    import fcntl
-    lock = (report_base / 'resubmit.lock').open('a')
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        raise ValueError('Pro tuto session jiz bezi jiny resubmit z CheckMissJobs.')
-    attempts = []
-    failures = False
-    for n in submit_ids:
-        fresh_queue, reliable, note = queue_snapshot(token, base, args.schedd)
-        if not reliable:
-            say('Zastavuji: nelze znovu overit frontu: ' + note)
-            failures = True
-            break
-        if n in fresh_queue:
-            say('Job {} je nyni ve fronte; vynechavam.'.format(n))
-            attempts.append((n, 'SKIPPED_IN_QUEUE', '', ''))
-            continue
-        logpath = Path(jobs[n]['log_path']) if jobs[n]['log_path'] else None
-        if observed[n]['root'] != fingerprint(roots[n]) or (logpath and observed[n]['log'] != fingerprint(logpath)):
-            say('Job {}: vystup/log se od kontroly zmenil; vynechavam.'.format(n))
-            attempts.append((n, 'SKIPPED_CHANGED', '', ''))
-            continue
-        if logpath and logpath.is_file():
-            oldlogs = report / 'previous_logs'
-            oldlogs.mkdir(exist_ok=True)
-            shutil.copy2(str(logpath), str(oldlogs / ('{}_'.format(n) + logpath.name)))
-        command = [args.submit_command, '-r', str(n), str(session)]
-        say('Resubmit {}: {}'.format(n, ' '.join(shlex.quote(s) for s in command)))
-        log = report / ('resubmit_{}.log'.format(n))
-        # Do not kill a submitter on a short timeout: acceptance could already have occurred.
-        with log.open('w') as stream:
-            process = subprocess.run(command, cwd=str(base), env=env, stdout=stream, stderr=subprocess.STDOUT)
-        output = log.read_text(errors='replace')
-        dispatched = re.search(r'Dispatching process[^\n]*' + re.escape(token) + '_' + str(n) +
-                               r'(?!\d).*?\bdone\.', output, re.S | re.I)
-        success = process.returncode == 0 and bool(dispatched)
-        state = 'DISPATCH_REPORTED' if success else 'SUBMIT_UNCONFIRMED'
-        attempts.append((n, state, process.returncode, str(log)))
-        write_tsv(report / 'resubmit_status.tsv', ['jobIndex','state','exit_code','log'], attempts)
-        say('  {} (viz {})'.format(state, log.name))
-        if not success:
-            say('Zastavuji dalsi odesilani. Over frontu a log; nejasny pokus automaticky neopakuji.')
-            failures = True
-            break
-    write_tsv(report / 'resubmit_status.tsv', ['jobIndex','state','exit_code','log'], attempts)
-    say('Hotovo. Vystup opakovaneho jobu nahrazuje puvodni blok; nemerguj obe verze.')
-    return 2 if failures else 0
+    config_path = report / 'scan_config.json'
+    config = json.loads(config_path.read_text())
+    config.update({'recover': token, 'schedd': args.schedd, 'isolated_outputs': True})
+    config_path.write_text(json.dumps(config, indent=2))
+    return submit_condor(submit_ids, recovery, report, base, jobs, observed, roots, args)
+
 
 
 try:

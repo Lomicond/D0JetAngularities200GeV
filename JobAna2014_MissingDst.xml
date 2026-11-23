@@ -1,0 +1,49 @@
+<job name="D0JetAnalysisMissingDst" minFilesPerProcess="20" maxFilesPerProcess="25" simulateSubmission="false" fileListSyntax="xrootd" >
+
+<input URL="filelist:/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122.list" nFiles="all" />
+
+<stdout URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/out/$JOBID.out" />
+<stderr URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/err/$JOBID.err" />
+
+<shell>singularity exec -e -B /direct -B /star -B /afs -B /gpfs -B /sdcc/lustre02 /cvmfs/star.sdcc.bnl.gov/containers/rhic_sl7.sif</shell>
+
+<Generator>
+<Location>/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/report/</Location>
+<ScriptLocation>/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/csh/</ScriptLocation>
+<ListLocation>/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/list/</ListLocation>
+</Generator>
+                                                
+<command>
+
+	setup 64b
+	starver SL22c
+	cons
+	cons
+	setenv FASTJET /gpfs01/star/pwg/lomicond/Ondrej/Jets/Alma9FastJet/fastjet-install	
+	
+	mkdir -p "${SUBMITTINGDIRECTORY}/MissingDst_20261122/log"
+
+  root4star -b -l -q runD0JetAna.C\(\"$FILELIST\",\"D0_Output_MissingDst_2014_lowMid_${JOBINDEX}.root\",2014,false\) &gt;&amp;! "${SUBMITTINGDIRECTORY}/MissingDst_20261122/log/Log_MissingDst_2014_lowMid_${JOBINDEX}.log"
+</command>
+
+	<ResourceUsage>
+		<Memory>
+			<MinMemory>8000</MinMemory>
+			
+		</Memory>
+	</ResourceUsage>
+
+<output fromScratch="*_lowMid_*.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/production/" />
+<output fromScratch="*.log" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/MissingDst_20261122/log/" />
+<SandBox installer="ZIP">
+	<Package name="LocalLibraries">
+	<File>file:./StRoot/</File>
+	<File>file:./fastjet</File>
+	<File>file:./siscone</File>
+	<File>file:./.sl73_x8664_gcc485/</File>
+	<File>file:./runD0JetAna.C</File>
+	<File>file:./mcEventLists/</File>
+	</Package>
+</SandBox>
+
+</job>
