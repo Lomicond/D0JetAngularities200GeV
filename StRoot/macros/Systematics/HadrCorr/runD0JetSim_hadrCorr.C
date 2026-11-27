@@ -130,6 +130,7 @@ void runD0JetSim_hadrCorr(const Char_t *inputFile = "",
     HIOverlayMaker->SetMinMcPtD0(1);
     HIOverlayMaker->setMcAbsEtaD0(false, 1); //false = not used, abs(eta) <= value
     HIOverlayMaker->SetMcD0Mass(1.86484); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+    HIOverlayMaker->setMcAbsRapD0(true, 0.6);       // nyní chybí
     
     //----------------Jet constituent cuts-----------------------
     //Charged tracks
@@ -141,7 +142,7 @@ void runD0JetSim_hadrCorr(const Char_t *inputFile = "",
     HIOverlayMaker->SetMcChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     HIOverlayMaker->SetJetTracknHitsFit(15); //=>
     HIOverlayMaker->SetJetTracknHitsRatio(0.52); //=>
-    HIOverlayMaker->SetJetTrackDCAcut(3.0); // <= cm
+    HIOverlayMaker->SetJetTrackDCAcut(1.0); // <= cm
 
     //Towers
     HIOverlayMaker->SetMinJetTowerET(0.2); 
@@ -169,15 +170,15 @@ void runD0JetSim_hadrCorr(const Char_t *inputFile = "",
     HIOverlayMaker->DoTrackingEfficiency(1.);
     
     //Different level cuts                       	//mc	     //mcSmeared      //reco     //value
-    HIOverlayMaker->setJetMinLambda0(	false, 		true, 		true,	    0.05    	); //
+    HIOverlayMaker->setJetMinLambda0(	                false, 		false, 		false,	    0.05    	); //
     HIOverlayMaker->setJetMinPt(			false, 		false, 		false,	    1       	); // >= [GeV/c]
     HIOverlayMaker->setJetMinArea(			false, 		false, 		false,	    0      	); // >= value*pi*R^2
     HIOverlayMaker->setJetMinAbsEta(			false, 		false, 		false,	 1.-jetRadius   ); // abs(value) <= 
 
    //Strategy for jet background subtraction
-   HIOverlayMaker->SetBgSubtraction(12); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
+   HIOverlayMaker->SetBgSubtraction(2); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    HIOverlayMaker->setJetNHardestSkipped(2, 2); // First: 0-10%; Second: 10-80% //CHANGE
-   HIOverlayMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
+   HIOverlayMaker->setPeriphOccupancyFactor(false); //Occupancy factor for rho (only 40-80%)
    HIOverlayMaker->SetPhiBgModulation(false);
    
    //Fastjet
