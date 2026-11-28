@@ -26,7 +26,7 @@
 
 	shuf -n 50 ${MCFILENAME} &gt; ${JOBID}_${JOBINDEX}_MC.list
 	cp `cat ${JOBID}_${JOBINDEX}_MC.list` .
-	ls rcf*.root &gt; ${JOBID}_${JOBINDEX}_MC_Complete.list
+  ls D0Standalone*.root &gt; ${JOBID}_${JOBINDEX}_MC_Complete.list
 
 	root4star -l -b -q runD0JetSim_hadrCorr.C\(\&quot;$FILELIST\&quot;,\&quot;${JOBID}_${JOBINDEX}_MC_Complete.list\&quot;,\&quot;MC_2014_MidLow_hadrCorr_${JOBINDEX}\&quot;,100000000,false\) &gt; MC_2014_MidLow_hadrCorr_${JOBINDEX}.log
 	date
