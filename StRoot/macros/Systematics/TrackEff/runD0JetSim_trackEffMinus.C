@@ -58,7 +58,7 @@ StChain *chain;
 #include <ctime> // Pro měření času
 
 
-void runD0JetSim_trackEff(const Char_t *inputFile = "",
+void runD0JetSim_trackEffMinus(const Char_t *inputFile = "",
                                     // char *mcfilename = "/gpfs01/star/pwg/droy1/STAR-Workspace/D0Analysis/AuAuSimFramework/Test3.list",
                                     char *mcfilename = "./mcEventLists/Run14_Sim_TestList.list",
                                     const Char_t *outputFile = "output_D0JetSimTest", Int_t nEvents = 20000, bool doTEST = kTRUE, int pYear = 2014) ///Zmenit to v xml!!!!
@@ -109,6 +109,7 @@ void runD0JetSim_trackEff(const Char_t *inputFile = "",
     
     // -------------- MC events ---------------------------
     HIOverlayMaker->setAllMcSeedsToEventId(false); //True -> seed = eventId+runId //
+    HIOverlayMaker->setAditionalTreeInfo(false); //MC Pion+Kaon and multiplicity branches
     
     // -------------- Run cuts ---------------------------
     HIOverlayMaker->setFRunBadlist(0); //0 - 2014 Hanseul's //1 - 2014 Neil's //JetInfo.h
@@ -129,6 +130,7 @@ void runD0JetSim_trackEff(const Char_t *inputFile = "",
     // ---------------D0 cuts-----------------------------    
     HIOverlayMaker->SetMinMcPtD0(1);
     HIOverlayMaker->setMcAbsEtaD0(false, 1); //false = not used, abs(eta) <= value
+    HIOverlayMaker->setMcAbsRapD0(true, 0.6); //false = not used, abs(y) <= value
     HIOverlayMaker->SetMcD0Mass(1.86484); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     
     //----------------Jet constituent cuts-----------------------
@@ -141,7 +143,7 @@ void runD0JetSim_trackEff(const Char_t *inputFile = "",
     HIOverlayMaker->SetMcChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     HIOverlayMaker->SetJetTracknHitsFit(15); //=>
     HIOverlayMaker->SetJetTracknHitsRatio(0.52); //=>
-    HIOverlayMaker->SetJetTrackDCAcut(3.0); // <= cm
+    HIOverlayMaker->SetJetTrackDCAcut(1.0); // <= cm
 
     //Towers
     HIOverlayMaker->SetMinJetTowerET(0.2); 
@@ -166,16 +168,16 @@ void runD0JetSim_trackEff(const Char_t *inputFile = "",
     HIOverlayMaker->SetRecombScheme(E_scheme);    // recombination scheme
     HIOverlayMaker->SetGhostArea(0.005);                                          // ghost area (Changes: 0.005)
     HIOverlayMaker->SetPrintLevel(0); 
-    /**/HIOverlayMaker->DoTrackingEfficiency(0.95);
+    /**/HIOverlayMaker->DoTrackingEfficiency(0.95); //0.95 = -5 % relative track. efficiency
     
     //Different level cuts                       	//mc	     //mcSmeared      //reco     //value
-    HIOverlayMaker->setJetMinLambda0(	false, 		true, 		true,	    0.05    	); //
+    HIOverlayMaker->setJetMinLambda0(	                false, 		false, 		false,	    0.05    	); //
     HIOverlayMaker->setJetMinPt(			false, 		false, 		false,	    1       	); // >= [GeV/c]
     HIOverlayMaker->setJetMinArea(			false, 		false, 		false,	    0      	); // >= value*pi*R^2
     HIOverlayMaker->setJetMinAbsEta(			false, 		false, 		false,	 1.-jetRadius   ); // abs(value) <= 
 
    //Strategy for jet background subtraction
-   HIOverlayMaker->SetBgSubtraction(12); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
+   HIOverlayMaker->SetBgSubtraction(2); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    HIOverlayMaker->setJetNHardestSkipped(2, 2); // First: 0-10%; Second: 10-80% //CHANGE
    HIOverlayMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
    HIOverlayMaker->SetPhiBgModulation(false);
