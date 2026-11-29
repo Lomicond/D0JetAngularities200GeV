@@ -58,7 +58,7 @@ StChain *chain;
 #include <ctime> // Pro měření času
 
 
-void runD0JetSim_Dca2_8(const Char_t *inputFile = "",
+void runD0JetSim_DcaPlus(const Char_t *inputFile = "",
                                     // char *mcfilename = "/gpfs01/star/pwg/droy1/STAR-Workspace/D0Analysis/AuAuSimFramework/Test3.list",
                                     char *mcfilename = "./mcEventLists/Run14_Sim_TestList.list",
                                     const Char_t *outputFile = "output_D0JetSimTest", Int_t nEvents = 20000, bool doTEST = kTRUE, int pYear = 2014) ///Zmenit to v xml!!!!
@@ -109,6 +109,7 @@ void runD0JetSim_Dca2_8(const Char_t *inputFile = "",
     
     // -------------- MC events ---------------------------
     HIOverlayMaker->setAllMcSeedsToEventId(false); //True -> seed = eventId+runId //
+    HIOverlayMaker->setAditionalTreeInfo(false); //MC Pion+Kaon and multiplicity branches        
     
     // -------------- Run cuts ---------------------------
     HIOverlayMaker->setFRunBadlist(0); //0 - 2014 Hanseul's //1 - 2014 Neil's //JetInfo.h
@@ -141,7 +142,7 @@ void runD0JetSim_Dca2_8(const Char_t *inputFile = "",
     HIOverlayMaker->SetMcChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     HIOverlayMaker->SetJetTracknHitsFit(15); //=>
     HIOverlayMaker->SetJetTracknHitsRatio(0.52); //=>
-    /**/HIOverlayMaker->SetJetTrackDCAcut(2.8); // <= cm
+    /**/HIOverlayMaker->SetJetTrackDCAcut(1.2); // <= cm
 
     //Towers
     HIOverlayMaker->SetMinJetTowerET(0.2); 
@@ -153,7 +154,7 @@ void runD0JetSim_Dca2_8(const Char_t *inputFile = "",
     
     //Hadronic correction
     HIOverlayMaker->SetHadronicCorrFrac(1.0); // fractional hadronic correction
-    /**/HIOverlayMaker->setMaxDcaZHadronCorr(true, 2.8); // true = dca_z, false = dca; <= [cm]
+    HIOverlayMaker->setMaxDcaZHadronCorr(true, 3.0); // true = dca_z, false = dca; <= [cm]
     HIOverlayMaker->SetHadronicCorrMass(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     //Global/Primary, Pt, eta, nHitsFit, nHitsRato are same as for charged tracks
     //---------------------------------------

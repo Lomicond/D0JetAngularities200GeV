@@ -168,7 +168,7 @@ void runD0JetSim_trackEffPlus(const Char_t *inputFile = "",
     HIOverlayMaker->SetRecombScheme(E_scheme);    // recombination scheme
     HIOverlayMaker->SetGhostArea(0.005);                                          // ghost area (Changes: 0.005)
     HIOverlayMaker->SetPrintLevel(0); 
-    /**/HIOverlayMaker->DoTrackingEfficiency(1.05); //0.95 = +5 % relative track. efficiency
+    /**/HIOverlayMaker->DoTrackingEfficiency(1.05); //1.05 = +5 % relative track. efficiency
     
     //Different level cuts                       	//mc	     //mcSmeared      //reco     //value
     HIOverlayMaker->setJetMinLambda0(	                false, 		false, 		false,	    0.05    	); //
