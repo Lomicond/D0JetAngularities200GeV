@@ -141,7 +141,7 @@ void runD0JetSim_nHitsFit13(const Char_t *inputFile = "",
     HIOverlayMaker->SetMcChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     /**/HIOverlayMaker->SetJetTracknHitsFit(13); //=>
     HIOverlayMaker->SetJetTracknHitsRatio(0.52); //=>
-    HIOverlayMaker->SetJetTrackDCAcut(3.0); // <= cm
+    HIOverlayMaker->SetJetTrackDCAcut(1.0); // <= cm
 
     //Towers
     HIOverlayMaker->SetMinJetTowerET(0.2); 
@@ -177,7 +177,7 @@ void runD0JetSim_nHitsFit13(const Char_t *inputFile = "",
    //Strategy for jet background subtraction
    HIOverlayMaker->SetBgSubtraction(12); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    HIOverlayMaker->setJetNHardestSkipped(2, 2); // First: 0-10%; Second: 10-80% //CHANGE
-   HIOverlayMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
+   HIOverlayMaker->setPeriphOccupancyFactor(false); //Occupancy factor for rho (only 40-80%)
    HIOverlayMaker->SetPhiBgModulation(false);
    
    //Fastjet

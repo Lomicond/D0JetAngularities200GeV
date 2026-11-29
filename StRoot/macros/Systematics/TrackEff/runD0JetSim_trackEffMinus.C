@@ -179,7 +179,7 @@ void runD0JetSim_trackEffMinus(const Char_t *inputFile = "",
    //Strategy for jet background subtraction
    HIOverlayMaker->SetBgSubtraction(2); //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    HIOverlayMaker->setJetNHardestSkipped(2, 2); // First: 0-10%; Second: 10-80% //CHANGE
-   HIOverlayMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
+   HIOverlayMaker->setPeriphOccupancyFactor(false); //Occupancy factor for rho (only 40-80%)
    HIOverlayMaker->SetPhiBgModulation(false);
    
    //Fastjet
