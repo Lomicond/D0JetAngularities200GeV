@@ -130,6 +130,7 @@ void runD0JetSim_DcaPlus(const Char_t *inputFile = "",
     // ---------------D0 cuts-----------------------------    
     HIOverlayMaker->SetMinMcPtD0(1);
     HIOverlayMaker->setMcAbsEtaD0(false, 1); //false = not used, abs(eta) <= value
+    HIOverlayMaker->setMcAbsRapD0(true, 0.6);
     HIOverlayMaker->SetMcD0Mass(1.86484); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
     
     //----------------Jet constituent cuts-----------------------
@@ -170,7 +171,7 @@ void runD0JetSim_DcaPlus(const Char_t *inputFile = "",
     HIOverlayMaker->DoTrackingEfficiency(1.);
     
     //Different level cuts                       	//mc	     //mcSmeared      //reco     //value
-    HIOverlayMaker->setJetMinLambda0(	false, 		true, 		true,	    0.05    	); //
+    HIOverlayMaker->setJetMinLambda0(	                false, 		false, 		false,	    0.05    	); //
     HIOverlayMaker->setJetMinPt(			false, 		false, 		false,	    1       	); // >= [GeV/c]
     HIOverlayMaker->setJetMinArea(			false, 		false, 		false,	    0      	); // >= value*pi*R^2
     HIOverlayMaker->setJetMinAbsEta(			false, 		false, 		false,	 1.-jetRadius   ); // abs(value) <= 
