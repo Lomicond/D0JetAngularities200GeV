@@ -1,8 +1,10 @@
-<job name="D0JetAnalysisAna_nHitsFit13" minFilesPerProcess="18" maxFilesPerProcess="25" simulateSubmission="false" fileListSyntax="xrootd" >
+<job name="D0JetAnalysisAna_nHitsFitMinus" minFilesPerProcess="18" maxFilesPerProcess="25" simulateSubmission="false" fileListSyntax="xrootd" >
 	
 <!--<input URL="catalog:star.bnl.gov?production=P16ij,trgsetupname=AuAu_200_production_2016,filename~st_physics,filetype=daq_reco_picoDst,library=SL20c,runnumber[]17062049-17179012,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="5000" /> -->
 <!-- <input URL="filelist:/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/lists/Run2014_lowmid_s2.txt" nFiles="2500" /> -->
-<input URL="catalog:star.bnl.gov?production=P16id,trgsetupname=AuAu_200_production_mid_2014||AuAu_200_production_low_2014,filename~st_physics,filetype=daq_reco_picoDst,library=SL22c,runnumber[]15107008-16167014,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="all" />
+<!--<input URL="catalog:star.bnl.gov?production=P16id,trgsetupname=AuAu_200_production_mid_2014||AuAu_200_production_low_2014,filename~st_physics,filetype=daq_reco_picoDst,library=SL22c,runnumber[]15107008-16167014,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="all" />-->
+
+<input URL="catalog:star.bnl.gov?production=P16id,trgsetupname=AuAu_200_production_mid_2014||AuAu_200_production_low_2014,sname2~st_physics,filename!=st_physics_15133012_raw_4000020.picoDst.root&amp;&amp;st_physics_15135010_raw_1000024.picoDst.root&amp;&amp;st_physics_15150058_raw_5500018.picoDst.root&amp;&amp;st_physics_15160040_raw_4000030.picoDst.root&amp;&amp;st_physics_15142018_raw_2000015.picoDst.root&amp;&amp;st_physics_15147008_raw_4500061.picoDst.root&amp;&amp;st_physics_15145018_raw_1000050.picoDst.root&amp;&amp;st_physics_15164071_raw_4500047.picoDst.root&amp;&amp;st_physics_15131040_raw_1500026.picoDst.root&amp;&amp;st_physics_15126010_raw_2500052.picoDst.root&amp;&amp;st_physics_15107082_raw_3500053.picoDst.root&amp;&amp;st_physics_15147032_raw_2500040.picoDst.root&amp;&amp;st_physics_15158064_raw_4000014.picoDst.root,filetype=daq_reco_picoDst,library=SL22c,runnumber[]15107008-16167014,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="all" />
 <!--<input URL="catalog:star.bnl.gov?production=P16id,trgsetupname=AuAu_200_production_low_2014,filename~st_physics,filetype=daq_reco_picoDst,library=SL22c,runnumber[]15107008-16167014,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="2000" />-->
 <stdout URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/out/$JOBID.out" />
 <stderr URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/err/$JOBID.err" />
@@ -22,7 +24,12 @@
 	cons
 	cons
 	setenv FASTJET /gpfs01/star/pwg/lomicond/Ondrej/Jets/Alma9FastJet/fastjet-install	
-	root4star -b -l -q runD0JetAna_nHitsFit13.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_nHitsFit13_${JOBINDEX}.root\",2014,false\) &gt;&amp; Log_2014_lowMid_nHitsFit13_${JOBINDEX}.log
+	<!--root4star -b -l -q runD0JetAna_nHitsFitMinus.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_nHitsFitMinus_${JOBINDEX}.root\",2014,false\) &gt;&amp; Log_2014_lowMid_nHitsFitMinus_${JOBINDEX}.log-->
+	
+	mkdir -p "${SUBMITTINGDIRECTORY}/log"
+	
+	root4star -b -l -q runD0JetAna_nHitsFitMinus.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_nHitsFitMinus_${JOBINDEX}.root\",2014,false\) &gt;&amp;! "${SUBMITTINGDIRECTORY}/log/Log_2014_lowMid_nHitsFitMinus_${JOBINDEX}.log"	
+	
 </command>
 
 	<ResourceUsage>
@@ -33,7 +40,7 @@
 	</ResourceUsage>
 
 
-<output fromScratch="*_lowMid_nHitsFit13_*.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/production/" />
+<output fromScratch="*_lowMid_nHitsFitMinus_*.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/production/" />
 <output fromScratch="*.log" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/log/" />
 <SandBox installer="ZIP">
 	<Package name="LocalLibraries">
@@ -41,7 +48,7 @@
 	<File>file:./fastjet</File>
 	<File>file:./siscone</File>
 	<File>file:./.sl73_x8664_gcc485/</File>
-	<File>file:./runD0JetAna_nHitsFit13.C</File>
+	<File>file:./runD0JetAna_nHitsFitMinus.C</File>
 	<File>file:./mcEventLists/</File>
 	</Package>
 </SandBox>
