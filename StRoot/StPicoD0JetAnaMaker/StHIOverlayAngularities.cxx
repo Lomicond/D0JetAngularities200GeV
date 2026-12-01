@@ -2389,7 +2389,7 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
     Double_t dca = (oVertex - o).Mag();
     Double_t dca_z = TMath::Abs((oVertex - o).Z());
 
-    Bool_t goodtrackPre = (abs(Track_mNHitsFit[reco]) >= fTracknHitsFit) && (1.*abs(Double_t(Track_mNHitsFit[reco])) / Double_t(Track_mNHitsMax[reco]) >= fTracknHitsRatio);
+    Bool_t goodtrackPre = (abs(Track_mNHitsFit[reco]) >= fJetTracknHitsFit) && (1.*abs(Double_t(Track_mNHitsFit[reco])) / Double_t(Track_mNHitsMax[reco]) >= fJetTracknHitsRatio);
 
     Bool_t goodtrack = goodtrackPre && dca < fJetTrackDCAcut;
 
