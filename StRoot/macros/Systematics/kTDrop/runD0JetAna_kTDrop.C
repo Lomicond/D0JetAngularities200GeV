@@ -149,7 +149,7 @@ void runD0JetAna_kTDrop(string pico="testPico.list",
    picoD0JetAnaMaker->setChargedTracksEta(1.); // abs(eta) <
    picoD0JetAnaMaker->setChargedTracksNHitsFit(15); // nHitsFit >= 
    picoD0JetAnaMaker->setChargedTracksNHitsRatio(0.52); // nHitsFit/nHitsMax >=
-   picoD0JetAnaMaker->setChargedTracksDCA(3.0); // abs(DCA) < [cm]
+   picoD0JetAnaMaker->setChargedTracksDCA(1.0); // abs(DCA) < [cm]
    picoD0JetAnaMaker->setChargedTracksMass(0.13957); //pion+ 0.13957 [GeV/c^2]
    
    //Tower inputs
@@ -187,9 +187,9 @@ void runD0JetAna_kTDrop(string pico="testPico.list",
    picoD0JetAnaMaker->setICSSubtractionParams(maxDeltaRs, alphas);
    
    //Background calculation
-   picoD0JetAnaMaker->setJetBgSubtraction(true, 12); // true = bg subtraction; method: //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
+   picoD0JetAnaMaker->setJetBgSubtraction(true, 2); // true = bg subtraction; method: //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    /**/picoD0JetAnaMaker->setJetNHardestSkipped(1, 1); // First: 0-10%; Second: 10-80% //CHANGE
-   picoD0JetAnaMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
+   picoD0JetAnaMaker->setPeriphOccupancyFactor(false); //Occupancy factor for rho (only 40-80%)
    picoD0JetAnaMaker->setJetBgPhiModulation(false);
 
 
