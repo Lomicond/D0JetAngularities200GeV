@@ -26,6 +26,9 @@
 	cons
 	cons
 	setenv FASTJET /gpfs01/star/pwg/lomicond/Ondrej/Jets/Alma9FastJet/fastjet-install	
+	
+	mkdir -p "${SUBMITTINGDIRECTORY}/log"
+	
 	<!--root4star -b -l -q runD0JetAna_kTDrop.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_kTDrop_${JOBINDEX}.root\",2014,false\) &gt;&amp; Log_2014_lowMid_kTDrop_${JOBINDEX}.log-->
 	root4star -b -l -q runD0JetAna_kTDrop.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_kTDrop_${JOBINDEX}.root\",2014,false\) &gt;&amp;! "${SUBMITTINGDIRECTORY}/log/Log_2014_lowMid_kTDrop_${JOBINDEX}.log"
 </command>

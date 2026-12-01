@@ -33,7 +33,7 @@ void loadSharedLibraries();
 void loadSharedAnalysisLibraries();
 void progres(double N, double D);
 
-void runD0JetAna_Dca3_2(string pico="testPico.list",
+void runD0JetAna_DcaPlus(string pico="testPico.list",
  string outFileName="Test_AnaMaker.root"/*, string badRunListFileName = "picoList_bad_MB.list"*/,int pYear = 2014, bool Testing = true)
 {
    //Check STAR Library. Please set SL_version to the original star library used in the production from http://www.star.bnl.gov/devcgi/dbProdOptionRetrv.pl
@@ -164,7 +164,7 @@ void runD0JetAna_Dca3_2(string pico="testPico.list",
    picoD0JetAnaMaker->setMinPtHadronCorr(0.2); // p_{T} >= [GeV/c]; maximum not set
    picoD0JetAnaMaker->setNHitsFitHadronCorr(15); // nHitsFit >= 
    picoD0JetAnaMaker->setNHitsRatioHadronCorr(0.52); // nHitsFit/nHitsMax >=
-   /**/picoD0JetAnaMaker->setMaxDcaZHadronCorr(true, 3.2); // true = dca_z, false = dca; <= [cm]
+   /**/picoD0JetAnaMaker->setMaxDcaZHadronCorr(true, 1.2); // true = dca_z, false = dca; <= [cm]
    picoD0JetAnaMaker->setMassHadronCorr(0.13957); //pion+ 0.13957 [GeV/c^2]
    
    //Jets
@@ -187,9 +187,9 @@ void runD0JetAna_Dca3_2(string pico="testPico.list",
    picoD0JetAnaMaker->setICSSubtractionParams(maxDeltaRs, alphas);
    
    //Background calculation
-   picoD0JetAnaMaker->setJetBgSubtraction(true, 12); // true = bg subtraction; method: //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
+   picoD0JetAnaMaker->setJetBgSubtraction(true, 2); // true = bg subtraction; method: //1 - Area based method + jet shape method // 2 - ICS // 12 or 21 - both
    picoD0JetAnaMaker->setJetNHardestSkipped(2, 2); // First: 0-10%; Second: 10-80% //CHANGE
-   picoD0JetAnaMaker->setPeriphOccupancyFactor(true); //Occupancy factor for rho (only 40-80%)
+   picoD0JetAnaMaker->setPeriphOccupancyFactor(false); //Occupancy factor for rho (only 40-80%)
    picoD0JetAnaMaker->setJetBgPhiModulation(false);
 
 
