@@ -193,10 +193,10 @@ void runD0JetAna(string pico="testPico.list",
    picoD0JetAnaMaker->setJetBgPhiModulation(false);
 
 
-   picoDstMaker->SetStatus("TrackCovMatrix*", 0);
+   //picoDstMaker->SetStatus("TrackCovMatrix*", 0);
    chain->Init();
-   picoDstMaker->chain()->SetBranchStatus("TrackCovMatrix*", 0);
-   cout << "CHECK TrackCovMatrix status = " << picoDstMaker->chain()->GetBranchStatus("TrackCovMatrix.mCorr[10]") << endl;
+   //picoDstMaker->chain()->SetBranchStatus("TrackCovMatrix*", 0);
+   //cout << "CHECK TrackCovMatrix status = " << picoDstMaker->chain()->GetBranchStatus("TrackCovMatrix.mCorr[10]") << endl;
   
    if(!Testing) nEntries = picoDstMaker->chain()->GetEntries();  
    else if (nEntries>picoDstMaker->chain()->GetEntries()) nEntries = picoDstMaker->chain()->GetEntries();
