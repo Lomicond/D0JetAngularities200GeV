@@ -26,11 +26,11 @@
 	cons
 	cons
 	setenv FASTJET /gpfs01/star/pwg/lomicond/Ondrej/Jets/Alma9FastJet/fastjet-install	
-	<!--root4star -b -l -q runD0JetAna_Dca.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_DcaPlus_${JOBINDEX}.root\",2014,false\) &gt;&amp; Log_2014_lowMid_DcaPlus_${JOBINDEX}.log-->
+	<!--root4star -b -l -q runD0JetAna_DcaPlus.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_DcaPlus_${JOBINDEX}.root\",2014,false\) &gt;&amp; Log_2014_lowMid_DcaPlus_${JOBINDEX}.log-->
 
 	mkdir -p "${SUBMITTINGDIRECTORY}/log"
 
-	root4star -b -l -q runD0JetAna_Dca.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_DcaPlus_${JOBINDEX}.root\",2014,false\) &gt;&amp;! "${SUBMITTINGDIRECTORY}/log/Log_2014_lowMid_DcaPlus_${JOBINDEX}.log"	
+	root4star -b -l -q runD0JetAna_DcaPlus.C\(\"$FILELIST\",\"D0_Output_2014_lowMid_DcaPlus_${JOBINDEX}.root\",2014,false\) &gt;&amp;! "${SUBMITTINGDIRECTORY}/log/Log_2014_lowMid_DcaPlus_${JOBINDEX}.log"	
 </command>
 
 	<ResourceUsage>

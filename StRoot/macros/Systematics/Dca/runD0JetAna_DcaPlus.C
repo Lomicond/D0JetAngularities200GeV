@@ -149,7 +149,7 @@ void runD0JetAna_DcaPlus(string pico="testPico.list",
    picoD0JetAnaMaker->setChargedTracksEta(1.); // abs(eta) <
    picoD0JetAnaMaker->setChargedTracksNHitsFit(15); // nHitsFit >= 
    picoD0JetAnaMaker->setChargedTracksNHitsRatio(0.52); // nHitsFit/nHitsMax >=
-   /**/picoD0JetAnaMaker->setChargedTracksDCA(3.2); // abs(DCA) < [cm]
+   /**/picoD0JetAnaMaker->setChargedTracksDCA(1.2); // abs(DCA) < [cm]
    picoD0JetAnaMaker->setChargedTracksMass(0.13957); //pion+ 0.13957 [GeV/c^2]
    
    //Tower inputs
@@ -164,7 +164,7 @@ void runD0JetAna_DcaPlus(string pico="testPico.list",
    picoD0JetAnaMaker->setMinPtHadronCorr(0.2); // p_{T} >= [GeV/c]; maximum not set
    picoD0JetAnaMaker->setNHitsFitHadronCorr(15); // nHitsFit >= 
    picoD0JetAnaMaker->setNHitsRatioHadronCorr(0.52); // nHitsFit/nHitsMax >=
-   /**/picoD0JetAnaMaker->setMaxDcaZHadronCorr(true, 1.2); // true = dca_z, false = dca; <= [cm]
+   /**/picoD0JetAnaMaker->setMaxDcaZHadronCorr(true, 3.0); // true = dca_z, false = dca; <= [cm]
    picoD0JetAnaMaker->setMassHadronCorr(0.13957); //pion+ 0.13957 [GeV/c^2]
    
    //Jets
