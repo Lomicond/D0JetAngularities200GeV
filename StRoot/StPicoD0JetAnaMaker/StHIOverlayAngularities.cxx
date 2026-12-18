@@ -572,7 +572,9 @@ OutputTreeInit();
   cout << (fSetTowerCalibrEnergy ? "Hanseul's energy calibration" : "Production energy calibration") << endl;
   cout << (fTowerBadlist == 0 ? "Hanseul's bad tower 2014 list" : 
            fTowerBadlist == 1 ? "Neil's bad tower 2014 list" : "None bad tower listed used!!!") << endl;
-  cout << (fSetMCTowerCalibrEnergy ? "MC: Hanseul's energy calibration" : "MC: Production energy calibration") << endl;       
+  cout << (fSetMCTowerCalibrEnergy ? "MC: Hanseul's energy calibration" : "MC: Production energy calibration") << endl;  
+  cout << "Tower energy scale: " << fTowerEnergyScale << endl;
+  cout << "MC tower reco energy scale: " << fMCTowerRecoEnergyScale << endl;
   cout << "Particle mass: " << fNeutralPart << " GeV/c^2" << endl;
   cout << "MC particle mass: " << fMcNeutralPart << " GeV/c^2" << endl;
   cout << "********************" << endl;
@@ -732,7 +734,11 @@ Int_t StHIOverlayAngularities::Finish()
     TString paramHadr = (fSetDcaZHadronCorr == true) ? "DCA_Z\n" :
                         (fSetDcaZHadronCorr == false) ? "DCA\n" :
                         "Weird\n";
-
+    paramStr += TString::Format(
+        "Tower energy scale: %.6f\n"
+        "MC tower reco energy scale: %.6f\n",
+        fTowerEnergyScale, fMCTowerRecoEnergyScale);
+        
     paramStr += TString::Format(
       "  Hadronic correction\n"
       "Fraction of hadr. corr. = %.2f\n"
@@ -1857,8 +1863,11 @@ if (fRunNumber != previousPedestalRun) {
         if(fSetTowerCalibrEnergy) towE = GetTowerCalibEnergy2(towerID, tower->adc());
         else towE = tower->energy(); 
         
+        //Tower energy scaling for systematic studies
+        towE *= fTowerEnergyScale;
+        
         Double_t towEUncorr = tower->energy(); //energy w/o calibration
-	      Double_t towerEunCorr = towE; // uncorrected energy
+	Double_t towerEunCorr = towE; // uncorrected energy
         Double_t towerE = towE;       // corrected energy (hadronically - done below)
 
         // cut on min tower energy after filling histos
@@ -2651,36 +2660,34 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
 
     Float_t mapEta = 0.0;
     Float_t mapPhi = 0.0;
+    
+    const Double_t adc = Double_t(BTowHit_mAdc[tower]);
 
     //if ((Double_t(BTowHit_mE[tower]) / 1000. / TMath::CosH(towerEta)) > mTowerEnergyTMin) hPureMcNeutralEtaPhi->Fill(towerPosition.Phi(),towerEta,fCentralityWeight);
     if (mBemcGeom->getEtaPhi(towerID, mapEta, mapPhi) == 0) {
 
-        const Double_t adc = Double_t(BTowHit_mAdc[tower]);
+    // Calculate MC tower energy including systematic variation
+    const Double_t selectedMcEnergy = fMCTowerRecoEnergyScale * (fSetMCTowerCalibrEnergy ? GetMcTowerCalibEnergy(towerID, adc) : Double_t(BTowHit_mE[tower]) / 1000.0);    
 
-        const Double_t selectedMcEnergy = fSetMCTowerCalibrEnergy ? GetMcTowerCalibEnergy(towerID, adc) : Double_t(BTowHit_mE[tower]) / 1000.0;
+    // QA histograms
+    if (mBemcGeom->getEtaPhi(towerID, mapEta, mapPhi) == 0) {
 
         if (adc > 0.2) {
             pPureMcNeutralAdcEtaPhi->Fill(mapPhi, mapEta, adc);
-            hPureMcNeutralAdcEtaPhi->Fill(mapPhi, mapEta, fCentralityWeight
-            );
+            hPureMcNeutralAdcEtaPhi->Fill(mapPhi, mapEta, fCentralityWeight);
         }
 
         if (fMcPedestalsLoaded) {
             const Double_t pedestal = fMcTowerPedestal[towerID - 1];
-
             const Double_t adcMinusPedestal = adc - pedestal;
 
-            if (adcMinusPedestal > 0.2) {
-                pPureMcNeutralAdcMinusPedestalEtaPhi->Fill(mapPhi, mapEta, adcMinusPedestal
-                );
-            }
+            if (adcMinusPedestal > 0.2) pPureMcNeutralAdcMinusPedestalEtaPhi->Fill(mapPhi, mapEta, adcMinusPedestal);
+            
         }
 
-        if (selectedMcEnergy > 0.2) {
-            pPureMcNeutralEnergyEtaPhi->Fill(mapPhi, mapEta, selectedMcEnergy);
-        }
-
-        if (selectedMcEnergy / TMath::CosH(towerEta) > mTowerEnergyTMin) {hPureMcNeutralEtaPhi->Fill(mapPhi, mapEta, fCentralityWeight);}
+        if (selectedMcEnergy > 0.2) pPureMcNeutralEnergyEtaPhi->Fill(mapPhi, mapEta, selectedMcEnergy);
+        if (selectedMcEnergy / TMath::CosH(towerEta) > mTowerEnergyTMin) hPureMcNeutralEtaPhi->Fill(mapPhi, mapEta, fCentralityWeight);
+        
     }
 
     ////if (BadTowerMap[towerID-1]) continue; //Ondra
@@ -2692,11 +2699,9 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
 
     ////if ((towerPhi < fJetTowerPhiMin) || (towerPhi > fJetTowerPhiMax)) continue;
       
-    Double_t towerE = -999;
-    if(fSetMCTowerCalibrEnergy) towerE = GetMcTowerCalibEnergy(towerID, Double_t(BTowHit_mAdc[tower])); // uncorrected energy
-    else towerE = Double_t(BTowHit_mE[tower]) / 1000.0;  // corrected energy (hadronically - done below)
-
-    Double_t towerEunCorr =  towerE;
+    // Tower energy for jet reconstruction
+    Double_t towerE = selectedMcEnergy;
+    Double_t towerEunCorr = towerE;
 
     // =======================================================================
     // HADRONIC CORRECTION

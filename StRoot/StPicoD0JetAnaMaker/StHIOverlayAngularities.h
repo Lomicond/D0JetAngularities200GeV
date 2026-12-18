@@ -164,6 +164,8 @@ protected:
   Int_t fTowerBadlist = 0;
   Bool_t fSetTowerCalibrEnergy = false;
   Bool_t fSetMCTowerCalibrEnergy = false;
+  Double_t fTowerEnergyScale = 1.0;
+  Double_t fMCTowerRecoEnergyScale = 1.0;
   Double_t fNeutralPart;
   Double_t fMcNeutralPart;
 
@@ -357,6 +359,13 @@ public:
     fSetMCTowerCalibrEnergy = tmpSetMCTowerCalibrEnergy;
   }
 
+  virtual void setTowerEnergyScale(Double_t tmpTowerEnergyScale) {
+    fTowerEnergyScale = tmpTowerEnergyScale;
+  }
+
+  virtual void setMCTowerRecoEnergyScale(Double_t tmpMCTowerRecoEnergyScale) {
+      fMCTowerRecoEnergyScale = tmpMCTowerRecoEnergyScale;
+  }
 
   virtual void setMaxDcaZHadronCorr(Bool_t tmpSetDcaZHadronCorr, Double_t tmpDcaZHadronCorr) {
     fSetDcaZHadronCorr = tmpSetDcaZHadronCorr;
