@@ -393,6 +393,7 @@ Int_t StPicoD0JetAnaMaker::Init(){
 	cout << "   " << (fTowerBadlist  == 0 ? "Hanseul's bad tower 2014 list" : fTowerBadlist  == 1 ? "Neil's bad tower 2014 list" : "None bad tower listed used!!!") << endl;
 	cout << "   " << fTowerETMin << " < E_T <= " << fTowerETMax << endl; 
 	cout << "   mass: " << fTowerMass << endl;
+	cout << "   Tower energy scale: " << fTowerEnergyScale << endl;
 	cout << "   Hadronic correction: " << fHadronCorr*100 << "\%" << endl;
 	cout << "      Global tracks" << endl;
 	cout << "      Daughters always included" << endl;
@@ -1150,6 +1151,9 @@ Int_t StPicoD0JetAnaMaker::Make() {
           towE = towHit->energy();
           towEUncal = towE;
         }
+        
+        //Tower energy scaling for systematic studies
+        towE *= fTowerEnergyScale;        
                 
         Double_t towEUncorr = towE;
                 

@@ -114,6 +114,7 @@ class StPicoD0JetAnaMaker : public StMaker{
         void setTowerETRange(Float_t tmpTowerETMin, Float_t tmpTowerETMax);
         void setTowerMass(Float_t tmpTowerMass);
         void setTowerCalibrEnergy(Bool_t tmpSetTowerCalibrEnergy);
+        void setTowerEnergyScale(Double_t tmpTowerEnergyScale);
         void setFEventCut_vR(Double_t tmpVR);
         void setFEventCut_vZ(Double_t tmpVZ);
         void setFEventCut_vZVpdVZ(Double_t tmpVZVpdVZ);
@@ -369,6 +370,7 @@ class StPicoD0JetAnaMaker : public StMaker{
         Double_t fTowerETMax = 30.0;
         Double_t fTowerMass = 0.;
         Bool_t fSetTowerCalibrEnergy = true;
+        Double_t fTowerEnergyScale = 1.0;
 
         //Hadronic correction
         Double_t fMinPtHadronCorr = 0.2;
@@ -531,6 +533,10 @@ inline void StPicoD0JetAnaMaker::setTowerMass(Float_t tmpTowerMass){
 
 inline void StPicoD0JetAnaMaker::setTowerCalibrEnergy(Bool_t tmpSetTowerCalibrEnergy){
     fSetTowerCalibrEnergy = tmpSetTowerCalibrEnergy;
+}
+
+inline void StPicoD0JetAnaMaker::setTowerEnergyScale(Double_t tmpTowerEnergyScale){
+    fTowerEnergyScale = tmpTowerEnergyScale;
 }
 
 inline void StPicoD0JetAnaMaker::setMaxDcaZHadronCorr(Bool_t tmpSetDcaZHadronCorr, Double_t tmpDcaZHadronCorr){
