@@ -43,7 +43,7 @@
 	</ResourceUsage>
 
 
-<output fromScratch="*_lowMid_*.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/production/" />
+<output fromScratch="*_lowMid_BEMCMinus_*.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/production/" />
 <output fromScratch="*.log" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/D0JetAngularities/log/" />
 <SandBox installer="ZIP">
 	<Package name="LocalLibraries">
