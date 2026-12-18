@@ -151,6 +151,8 @@ void runD0JetSim_kTDrop(const Char_t *inputFile = "",
     HIOverlayMaker->setTowerBadList(0); //0 - 2014 Hanseul's //1 - 2014 Neil's //JetInfo.h
     HIOverlayMaker->setTowerCalibrEnergy(true);
     HIOverlayMaker->setMCTowerCalibrEnergy(false);
+    HIOverlayMaker->setTowerEnergyScale(1.0); // 1.0 = 100% of nominal
+    HIOverlayMaker->setMCTowerRecoEnergyScale(1.0); // 1.0 = 100% of nominal
     HIOverlayMaker->SetNeutralPart(0); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957 //TEST
     HIOverlayMaker->SetMcNeutralPart(0);
     

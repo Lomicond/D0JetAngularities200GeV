@@ -2663,9 +2663,6 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
     
     const Double_t adc = Double_t(BTowHit_mAdc[tower]);
 
-    //if ((Double_t(BTowHit_mE[tower]) / 1000. / TMath::CosH(towerEta)) > mTowerEnergyTMin) hPureMcNeutralEtaPhi->Fill(towerPosition.Phi(),towerEta,fCentralityWeight);
-    if (mBemcGeom->getEtaPhi(towerID, mapEta, mapPhi) == 0) {
-
     // Calculate MC tower energy including systematic variation
     const Double_t selectedMcEnergy = fMCTowerRecoEnergyScale * (fSetMCTowerCalibrEnergy ? GetMcTowerCalibEnergy(towerID, adc) : Double_t(BTowHit_mE[tower]) / 1000.0);    
 
